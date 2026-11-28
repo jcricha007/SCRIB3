@@ -28,8 +28,8 @@ hdiutil verify "$work/$asset"
 hdiutil attach -quiet -readonly -nobrowse -mountpoint "$mount" "$work/$asset"
 mounted=true
 app="$mount/SCRIB3.app"
-codesign --verify --deep --strict --verbose=2 "$app"
-lipo -verify_arch "$(uname -m)" "$app/Contents/MacOS/SCRIB3"
+codesign --verify --deep --strict "$app"
+lipo "$app/Contents/MacOS/SCRIB3" -verify_arch "$(uname -m)"
 (cd "$work" && env -u PYTHONPATH -u PYTHONHOME "$app/Contents/MacOS/SCRIB3" --check)
 hdiutil detach -quiet "$mount"
 mounted=false

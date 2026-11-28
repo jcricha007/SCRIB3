@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from PyInstaller.utils.hooks import collect_data_files, copy_metadata
+from _pyinstaller_hooks_contrib.utils.mypy import find_mypyc_module_for_dist
 
 package = Path(SPECPATH)
 root = package.parents[1]
@@ -14,6 +15,7 @@ analysis = Analysis(
     [str(package / "launcher.py")],
     pathex=[str(root)],
     datas=data,
+    hiddenimports=["PIL._tkinter_finder", *find_mypyc_module_for_dist("tomli")],
     excludes=["pytest"],
 )
 archive = PYZ(analysis.pure)
@@ -27,7 +29,7 @@ app = BUNDLE(
     bundle_identifier="com.github.jcricha007.scrib3",
     version=version,
     info_plist={
-        "CFBundleShortVersionString": version,
+        "CFBundleVersion": version,
         "LSMinimumSystemVersion": "15.0",
         "NSHighResolutionCapable": True,
     },
