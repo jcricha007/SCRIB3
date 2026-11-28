@@ -2,6 +2,19 @@
 
 SCRIB3 is a desktop workbench for Arduino pen plotters on Windows and macOS. It combines vector design tools, local Ollama chat and drawing proposals, toolpath preview, SVG/G-code export, guided travel calibration, direct plotter control, saved presets, and metric/imperial units.
 
+## Download for Mac
+
+| Your Mac | Download |
+| --- | --- |
+| Apple Silicon (M1 or newer M-series chip) | [**Download SCRIB3 for Apple Silicon**](https://github.com/jcricha007/SCRIB3/releases/latest/download/SCRIB3-macOS-Apple-Silicon.dmg) |
+| Intel | [**Download SCRIB3 for Intel**](https://github.com/jcricha007/SCRIB3/releases/latest/download/SCRIB3-macOS-Intel.dmg) |
+
+Requires **macOS 15 or later**. Open the disk image, drag **SCRIB3** into **Applications**, then open it from Applications. Python, Tk, and the drawing tools come with the app. To check your chip, choose **Apple menu → About This Mac**.
+
+These builds use an ad hoc signature and have no Apple notarization. If macOS blocks the first launch, follow [Apple’s instructions for opening an app you trust](https://support.apple.com/en-us/102445). [Release notes and SHA-256 checksums](https://github.com/jcricha007/SCRIB3/releases/latest)
+
+## Drawing studio
+
 **Import drawing** accepts SVG, AI, DWG, PSD, PDF, DXF, and drawing JSON, plus
 PNG, JPEG, BMP, static WebP, and single-page TIFF. Raster artwork (including PSD)
 is traced with a source/path comparison before applying.
@@ -9,8 +22,6 @@ PDF/AI can preserve vector paths or trace a selected rendered page. PDF/AI requi
 Inkscape; DWG requires LibreDWG; legacy PostScript AI also needs Ghostscript.
 See [artwork import and converter setup](docs/artwork-import.md) for supported
 variants, tracing controls, and Mac/Windows setup. Exports include SVG, DXF, drawing JSON, G-code and experimental Bambu sliced plates.
-
-## Drawing studio
 
 The desktop splash stays visible for at least five seconds while the workspaces load.
 
@@ -39,7 +50,7 @@ folder; upgrading this source does not replace them.
 
 ## Run on Mac
 
-Install Python 3.12 or newer using the macOS installer from python.org. The installer includes Tk and supports Apple Silicon and Intel Macs. Complete Python's **Install Certificates.command** step in its Applications folder. [Python macOS installation guide](https://docs.python.org/3/using/mac.html)
+For a source checkout, install Python 3.12 or newer using the macOS installer from python.org. The installer includes Tk and supports Apple Silicon and Intel Macs. Complete Python's **Install Certificates.command** step in its Applications folder. [Python macOS installation guide](https://docs.python.org/3/using/mac.html)
 
 If you already use Homebrew, install its matching Tk package. For Python 3.13, run **brew install python-tk@3.13**. [Homebrew Tk package](https://formulae.brew.sh/formula/python-tk@3.13)
 
