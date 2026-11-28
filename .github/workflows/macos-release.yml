@@ -1,0 +1,92 @@
+name: macOS application
+
+on:
+  pull_request:
+    paths:
+      - 'packaging/macos/**'
+      - '.github/workflows/macos-release.yml'
+  push:
+    branches: [main]
+    paths: ['packaging/macos/VERSION']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and open on ${{ matrix.chip }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-15, chip: Apple-Silicon, arch: arm64 }
+          - { runner: macos-15-intel, chip: Intel, arch: x64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: ${{ matrix.arch }}
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-optimizer.txt
+            packaging/macos/requirements-build.txt
+      - id: version
+        run: |
+          version=$(cat packaging/macos/VERSION)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - run: |
+          python -m venv "$RUNNER_TEMP/scrib3-build"
+          source "$RUNNER_TEMP/scrib3-build/bin/activate"
+          python -m pip install -r packaging/macos/requirements-build.txt
+          bash packaging/macos/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macOS-${{ matrix.chip }}
+          path: dist/SCRIB3-macOS-${{ matrix.chip }}.dmg
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  publish:
+    name: Publish disk images
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: macOS-release-${{ needs.build.outputs.version }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: macOS-*
+          merge-multiple: true
+          path: release
+      - name: Publish verified downloads
+        working-directory: release
+        run: |
+          files=(SCRIB3-macOS-Apple-Silicon.dmg SCRIB3-macOS-Intel.dmg)
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          if release=$(gh release view "$TAG" --json isDraft,targetCommitish); then
+            [[ $(jq -r .targetCommitish <<< "$release") == "$GITHUB_SHA" ]] || {
+              echo 'This version belongs to another commit. Bump packaging/macos/VERSION.' >&2
+              exit 1
+            }
+            [[ $(jq -r .isDraft <<< "$release") == true ]] || exit 0
+          else
+            gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "SCRIB3 $TAG for macOS" \
+              --notes 'Choose **Apple Silicon** for an M-series Mac or **Intel** for an Intel Mac. Open the disk image and drag SCRIB3 into Applications. Requires macOS 15 or later. Python and Tk are included. This build uses an ad hoc signature and has no Apple notarization.'
+          fi
+          gh release upload "$TAG" "${files[@]}" SHA256SUMS.txt --clobber
+          gh release edit "$TAG" --draft=false --latest
